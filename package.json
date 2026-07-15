@@ -4,9 +4,10 @@
   "displayName": "Yamin — RTL Editor",
   "description": "RTL-first custom text editor with bidi-correct caret, selection, and inline diff",
   "publisher": "bartalor",
-  "engines": { "vscode": "^1.85.0" },
+  "engines": { "vscode": "^1.125.0" },
   "categories": ["Other"],
   "main": "./dist-ext/extension.js",
+  "repository": { "type": "git", "url": "https://github.com/bartalor/yamin-rtl-editor.git" },
   "activationEvents": [],
   "contributes": {
     "commands": [
