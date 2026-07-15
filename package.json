@@ -1,15 +1,39 @@
 {
   "name": "yamin-rtl-editor",
   "version": "0.1.0",
-  "type": "module",
+  "displayName": "Yamin — RTL Editor",
   "description": "RTL-first custom text editor with bidi-correct caret, selection, and inline diff",
+  "publisher": "bartalor",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "main": "./dist-ext/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      { "command": "yamin.openEditor", "title": "Yamin: Open RTL Editor for Current File" },
+      { "command": "yamin.openBlank", "title": "Yamin: Open Blank RTL Editor" }
+    ],
+    "customEditors": [
+      {
+        "viewType": "yamin.editor",
+        "displayName": "Yamin RTL Editor",
+        "selector": [{ "filenamePattern": "*" }],
+        "priority": "option"
+      }
+    ]
+  },
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build:webview": "vite build",
+    "build:ext": "tsc -p tsconfig.ext.json",
+    "build": "npm run build:webview && npm run build:ext",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.ext.json --noEmit",
+    "package": "vsce package"
   },
   "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "^1.125.0",
     "typescript": "^5.4.0",
     "vite": "^5.2.0"
   }

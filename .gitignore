@@ -1,5 +1,8 @@
 node_modules/
 dist/
+dist-ext/
+dist-webview/
 .vite/
 *.log
 .DS_Store
+*.vsix
