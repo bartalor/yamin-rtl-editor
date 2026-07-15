@@ -68,6 +68,15 @@ class YaminEditorProvider implements vscode.CustomTextEditorProvider {
           }
           break;
         }
+        case "undo":
+        case "redo": {
+          // Custom editors participate in VS Code's shared UndoRedoService
+          // (microsoft/vscode#98288). Because this custom editor is the active
+          // editor pane, executing "undo" / "redo" here routes to the backing
+          // TextDocument's stack — the same stack the built-in text editor uses.
+          await vscode.commands.executeCommand(msg.type === "undo" ? "undo" : "redo");
+          break;
+        }
       }
     });
   }
@@ -117,7 +126,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.registerCustomEditorProvider(
       YaminEditorProvider.viewType,
       new YaminEditorProvider(context),
-      { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: false },
+      { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: true },
     ),
   );
 
@@ -132,6 +141,7 @@ export function activate(context: vscode.ExtensionContext): void {
         "vscode.openWith",
         active.document.uri,
         YaminEditorProvider.viewType,
+        vscode.ViewColumn.Beside,
       );
     }),
   );

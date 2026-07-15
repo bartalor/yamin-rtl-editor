@@ -1,4 +1,4 @@
-// Editor — glues buffer, selection, history, and DOM rendering together.
+// Editor — glues buffer, selection, and DOM rendering together.
 //
 // Rendering approach: each logical line is one <div class="yamin-line"> with
 // unicode-bidi: plaintext. Inside a line, characters are wrapped in a single
@@ -15,8 +15,7 @@
 // event we read what we need and clear it.
 
 import { PieceTable } from "./buffer.js";
-import { History } from "./history.js";
-import { collapsed, isCollapsed, normalize, range, type Selection } from "./selection.js";
+import { collapsed, isCollapsed, range, type Selection } from "./selection.js";
 import { detectBaseDirection } from "./bidi.js";
 import { diffLines, type LineChange, type IntraDiff } from "./diff.js";
 
@@ -38,8 +37,9 @@ export class Editor {
   private content!: HTMLDivElement;
   private input!: HTMLTextAreaElement;
   private buffer: PieceTable;
-  private history = new History();
   private sel: Selection = collapsed(0);
+  private undoRequestListeners: Array<() => void> = [];
+  private redoRequestListeners: Array<() => void> = [];
   private baseDir: "auto" | "ltr" | "rtl";
   private readOnly: boolean;
   private focused = false;
@@ -64,10 +64,18 @@ export class Editor {
   getText(): string { return this.buffer.toString(); }
   setText(text: string): void {
     this.buffer = new PieceTable(text);
-    this.history.clear();
-    this.sel = collapsed(0);
+    const clamped = Math.min(this.sel.head, text.length);
+    this.sel = collapsed(clamped);
     this.render();
     this.emitChange();
+  }
+  onUndoRequest(fn: () => void): () => void {
+    this.undoRequestListeners.push(fn);
+    return () => { this.undoRequestListeners = this.undoRequestListeners.filter(f => f !== fn); };
+  }
+  onRedoRequest(fn: () => void): () => void {
+    this.redoRequestListeners.push(fn);
+    return () => { this.redoRequestListeners = this.redoRequestListeners.filter(f => f !== fn); };
   }
   getSelection(): Selection { return { ...this.sel }; }
   setBaseDirection(d: "auto" | "ltr" | "rtl"): void { this.baseDir = d; this.render(); }
@@ -459,25 +467,11 @@ export class Editor {
   // -------- editing --------
   private replaceSelection(text: string): void {
     if (this.readOnly) return;
-    const before: Selection = { ...this.sel };
     const [from, to] = range(this.sel);
-    const time = performance.now();
-    if (from !== to) {
-      const removed = this.buffer.slice(from, to);
-      this.buffer.remove(from, to - from);
-      this.history.push({
-        kind: "remove", offset: from, text: removed,
-        before, after: collapsed(from), time,
-      });
-    }
+    if (from !== to) this.buffer.remove(from, to - from);
     if (text.length > 0) {
       this.buffer.insert(from, text);
-      const after = collapsed(from + text.length);
-      this.history.push({
-        kind: "insert", offset: from, text,
-        before: collapsed(from), after, time: time + 0.001,
-      });
-      this.sel = after;
+      this.sel = collapsed(from + text.length);
     } else {
       this.sel = collapsed(from);
     }
@@ -485,37 +479,11 @@ export class Editor {
     this.emitChange();
   }
 
-  private undo(): void {
-    const e = this.history.popUndo();
-    if (!e) return;
-    if (e.kind === "insert") {
-      this.buffer.remove(e.offset, e.text.length);
-    } else {
-      this.buffer.insert(e.offset, e.text);
-    }
-    this.sel = normalize(e.before, this.buffer.length);
-    this.render();
-    this.emitChange();
-  }
-
-  private redo(): void {
-    const e = this.history.popRedo();
-    if (!e) return;
-    if (e.kind === "insert") {
-      this.buffer.insert(e.offset, e.text);
-    } else {
-      this.buffer.remove(e.offset, e.text.length);
-    }
-    this.sel = normalize(e.after, this.buffer.length);
-    this.render();
-    this.emitChange();
-  }
-
   // -------- input handling --------
   private onKeyDown(e: KeyboardEvent): void {
     const meta = e.ctrlKey || e.metaKey;
-    if (meta && e.key === "z" && !e.shiftKey) { e.preventDefault(); this.undo(); return; }
-    if (meta && (e.key === "y" || (e.key === "z" && e.shiftKey))) { e.preventDefault(); this.redo(); return; }
+    if (meta && e.key === "z" && !e.shiftKey) { e.preventDefault(); this.undoRequestListeners.forEach(f => f()); return; }
+    if (meta && (e.key === "y" || (e.key === "z" && e.shiftKey))) { e.preventDefault(); this.redoRequestListeners.forEach(f => f()); return; }
     if (meta && e.key === "a") {
       e.preventDefault();
       this.sel = { anchor: 0, head: this.buffer.length };
@@ -566,14 +534,8 @@ export class Editor {
       const lo = this.buffer.slice(pos - 1, pos).charCodeAt(0);
       if (hi >= 0xd800 && hi <= 0xdbff && lo >= 0xdc00 && lo <= 0xdfff) removeLen = 2;
     }
-    const before: Selection = { ...this.sel };
-    const removed = this.buffer.slice(pos - removeLen, pos);
     this.buffer.remove(pos - removeLen, removeLen);
     this.sel = collapsed(pos - removeLen);
-    this.history.push({
-      kind: "remove", offset: pos - removeLen, text: removed,
-      before, after: { ...this.sel }, time: performance.now(),
-    });
     this.render();
     this.emitChange();
   }
@@ -589,13 +551,7 @@ export class Editor {
       const lo = this.buffer.slice(pos + 1, pos + 2).charCodeAt(0);
       if (hi >= 0xd800 && hi <= 0xdbff && lo >= 0xdc00 && lo <= 0xdfff) removeLen = 2;
     }
-    const before: Selection = { ...this.sel };
-    const removed = this.buffer.slice(pos, pos + removeLen);
     this.buffer.remove(pos, removeLen);
-    this.history.push({
-      kind: "remove", offset: pos, text: removed,
-      before, after: { ...this.sel }, time: performance.now(),
-    });
     this.render();
     this.emitChange();
   }

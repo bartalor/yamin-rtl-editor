@@ -7,10 +7,11 @@
 //   host -> webview: { type: "setDiff", text | null }  // show diff against
 //   webview -> host: { type: "ready" }
 //   webview -> host: { type: "change", text }          // dirty state
+//   webview -> host: { type: "undo" }                   // ask VS Code to undo
+//   webview -> host: { type: "redo" }                   // ask VS Code to redo
 //
-// Save/undo/redo go through VS Code's normal document mechanisms — for a
-// CustomTextEditorProvider the host applies WorkspaceEdits it computes from
-// { type: "change" } messages, so Ctrl+S / Ctrl+Z at the VS Code level work.
+// Undo/redo are routed to VS Code so history is shared with the built-in text
+// editor and any other view of the same document — there is exactly one stack.
 
 import { Editor } from "./editor.js";
 import "./editor.css";
@@ -39,6 +40,9 @@ editor.onChange(() => {
   if (suppressChange) return;
   vscode.postMessage({ type: "change", text: editor.getText() });
 });
+
+editor.onUndoRequest(() => vscode.postMessage({ type: "undo" }));
+editor.onRedoRequest(() => vscode.postMessage({ type: "redo" }));
 
 window.addEventListener("message", (event) => {
   const msg = event.data;
