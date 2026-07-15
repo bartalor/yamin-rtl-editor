@@ -1,0 +1,90 @@
+.yamin-editor {
+  position: relative;
+  overflow: auto;
+  font-family: "Menlo", "Consolas", "Courier New", monospace;
+  font-size: 14px;
+  line-height: 20px;
+  color: #d4d4d4;
+  background: #1e1e1e;
+  cursor: text;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.yamin-editor-content {
+  position: relative;
+  padding: 4px 12px;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.yamin-line {
+  position: relative;
+  min-height: 20px;
+  white-space: pre;
+  /* Delegate bidi resolution to the browser at line level. */
+  unicode-bidi: plaintext;
+  /* Base direction inherited from container attribute dir. */
+}
+
+.yamin-line[dir="rtl"] { text-align: right; }
+.yamin-line[dir="ltr"] { text-align: left; }
+
+.yamin-caret {
+  position: absolute;
+  width: 1.5px;
+  background: #d4d4d4;
+  animation: yamin-blink 1s step-end infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+@keyframes yamin-blink {
+  0%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0; }
+}
+
+.yamin-selection {
+  position: absolute;
+  background: rgba(80, 130, 220, 0.35);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.yamin-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  border: none;
+  padding: 0;
+  margin: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.yamin-diff-add-line { background: rgba(46, 160, 67, 0.15); }
+.yamin-diff-remove-line { background: rgba(248, 81, 73, 0.15); }
+.yamin-diff-change-line { background: rgba(210, 153, 34, 0.10); }
+
+.yamin-diff-add-inline {
+  background: rgba(46, 160, 67, 0.45);
+  border-radius: 2px;
+}
+.yamin-diff-remove-inline {
+  background: rgba(248, 81, 73, 0.45);
+  text-decoration: line-through;
+  border-radius: 2px;
+}
+
+.yamin-gutter {
+  display: inline-block;
+  width: 12px;
+  margin-right: 6px;
+  color: #666;
+  font-weight: bold;
+  user-select: none;
+}

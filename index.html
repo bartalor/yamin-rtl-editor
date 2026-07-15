@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yamin RTL Editor — Demo</title>
+    <link rel="stylesheet" href="/src/editor.css" />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0;
+        padding: 24px;
+        background: #1e1e1e;
+        color: #ddd;
+      }
+      h1 { font-size: 16px; margin: 0 0 12px; font-weight: 500; }
+      .row { display: flex; gap: 16px; margin-bottom: 16px; }
+      .col { flex: 1; }
+      .col h2 { font-size: 12px; margin: 0 0 6px; color: #888; text-transform: uppercase; letter-spacing: 0.05em; }
+      #editor, #editor-diff {
+        height: 320px;
+        border: 1px solid #333;
+        background: #252526;
+      }
+      .toolbar { margin-bottom: 12px; font-size: 12px; color: #aaa; }
+      .toolbar button {
+        background: #333; color: #ddd; border: 1px solid #444;
+        padding: 4px 10px; margin-right: 6px; cursor: pointer; font-size: 12px;
+      }
+      .toolbar button:hover { background: #3d3d3d; }
+    </style>
+  </head>
+  <body>
+    <h1>Yamin — RTL-first text editor</h1>
+    <div class="toolbar">
+      <button id="btn-rtl">Base dir: RTL</button>
+      <button id="btn-ltr">Base dir: LTR</button>
+      <button id="btn-diff">Toggle diff</button>
+      <span id="status"></span>
+    </div>
+    <div class="row">
+      <div class="col">
+        <h2>Editor</h2>
+        <div id="editor"></div>
+      </div>
+      <div class="col">
+        <h2>Diff view (original vs current)</h2>
+        <div id="editor-diff"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/demo.ts"></script>
+  </body>
+</html>
